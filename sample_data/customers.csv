@@ -1,0 +1,6 @@
+name,email,age,city
+Rahul,rahul@gmail.com,24,Ahmedabad
+Priya,priya@gmail.com,,Surat
+Rahul,rahul@gmail.com,24,Ahmedabad
+Amit,invalid-email,28,ahmedabad
+Neha,neha@gmail.com,22,
