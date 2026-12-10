@@ -10,34 +10,58 @@ app = FastAPI()
 def home():
     return {"message": "CleanSheet API is running"}
 
+
 @app.get("/about")
 def about():
     return {
-    "project": "CleanSheet",
-    "purpose": "CSV Data Cleaning and Validation"
-}
+        "project": "CleanSheet",
+        "purpose": "CSV Data Cleaning and Validation"
+    }
+
 
 @app.post("/upload")
-def upload_csv(file:UploadFile = File(...)):
+def upload_csv(file: UploadFile = File(...)):
+
     if not file.filename.lower().endswith(".csv"):
-        raise HTTPException(status_code=400, detail="Only csv files are allowed. ")
+        raise HTTPException(status_code=400, detail="Only CSV files are allowed.")
+
     try:
         result = analyze_csv(file.file)
         return result
+
     except pd.errors.EmptyDataError:
-        raise HTTPException(status_code=400, detail="File is empty. ")
+        raise HTTPException(status_code=400, detail="File is empty.")
+
+    except pd.errors.ParserError:
+        raise HTTPException(status_code=400, detail="Invalid CSV format.")
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @app.post("/clean")
 async def clean_file(file: UploadFile = File(...)):
+
+    if not file.filename.lower().endswith(".csv"):
+        raise HTTPException(status_code=400, detail="Only CSV files are allowed.")
+
     contents = await file.read()
 
     if not contents:
-        raise HTTPException(status_code=400, detail="File is empty")
+        raise HTTPException(status_code=400, detail="File is empty.")
 
-    df = pd.read_csv(BytesIO(contents))
+    try:
+        df = pd.read_csv(BytesIO(contents))
+        cleaned_df = clean_csv(df)
 
-    cleaned_df = clean_csv(df)
+    except pd.errors.EmptyDataError:
+        raise HTTPException(status_code=400, detail="File is empty.")
+
+    except pd.errors.ParserError:
+        raise HTTPException(status_code=400, detail="Invalid CSV format.")
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     output = StringIO()
     cleaned_df.to_csv(output, index=False)
