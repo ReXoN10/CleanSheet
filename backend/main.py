@@ -1,5 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, HTTPException
-from analyzer import analyze_csv
+from fastapi.responses import StreamingResponse
+from analyzer import analyze_csv, clean_csv
+from io import BytesIO, StringIO
 import pandas as pd
 
 app = FastAPI()
@@ -24,3 +26,27 @@ def upload_csv(file:UploadFile = File(...)):
         return result
     except pd.errors.EmptyDataError:
         raise HTTPException(status_code=400, detail="File is empty. ")
+
+
+@app.post("/clean")
+async def clean_file(file: UploadFile = File(...)):
+    contents = await file.read()
+
+    if not contents:
+        raise HTTPException(status_code=400, detail="File is empty")
+
+    df = pd.read_csv(BytesIO(contents))
+
+    cleaned_df = clean_csv(df)
+
+    output = StringIO()
+    cleaned_df.to_csv(output, index=False)
+    output.seek(0)
+
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=cleaned.csv"
+        }
+    )
